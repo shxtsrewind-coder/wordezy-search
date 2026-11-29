@@ -3,6 +3,7 @@ import { Lock, Sparkles, RefreshCw, Flame, Timer as TimerIcon, WifiOff, Award, L
 import { Grid } from "../components/Grid.tsx";
 import { WordList } from "../components/WordList.tsx";
 import { Leaderboard } from "../components/Leaderboard.tsx";
+import { GameTopBar, LeaderboardIcon, useLeaderboardJump } from "../components/GameTopBar.tsx";
 import { AuthModal } from "../components/AuthModal.tsx";
 import { Confetti } from "../components/Confetti.tsx";
 import { AchievementToastStack } from "../components/AchievementToast.tsx";
@@ -69,6 +70,7 @@ export const GamePage: React.FC = () => {
   const [leaderboardKey, setLeaderboardKey] = useState(0);
   const [scoreStatus, setScoreStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [showAchievements, setShowAchievements] = useState(false);
+  const leaderboardJump = useLeaderboardJump();
   const [newlyUnlocked, setNewlyUnlocked] = useState<Achievement[] | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [hintLettersUsed, setHintLettersUsed] = useState(0);
@@ -251,41 +253,21 @@ export const GamePage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-ink text-paper flex flex-col items-center px-4 py-6 gap-5">
-      <header className="w-full max-w-3xl flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <WordmarkTiles />
-          <h1 className="font-display font-semibold text-lg">Wordezy Search</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          {!locked && (
-            <div className="flex items-center gap-1.5 text-sm text-paper/80 font-mono">
-              <TimerIcon className="w-4 h-4" />
-              {formatTime(timerMs)}
-            </div>
-          )}
-          {!locked && mode === "daily" && save.bestDailyTimeMs !== null && (
-            <div className="text-xs text-muted font-mono" title="Best daily time">
-              Best {formatTime(save.bestDailyTimeMs)}
-            </div>
-          )}
-          {save.streak > 0 && (
-            <div className="flex items-center gap-1.5 text-sm text-present font-mono">
-              <Flame className="w-4 h-4" />
-              {save.streak}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowAchievements(true)}
-            className="flex items-center gap-1.5 text-sm text-muted hover:text-paper transition-colors"
-            aria-label="Achievements"
-          >
-            <Award className="w-4 h-4" />
-            {save.unlockedAchievements.length}/{ACHIEVEMENTS.length}
-          </button>
-        </div>
-      </header>
+    <div className="bgw-page min-h-screen bg-ink text-paper flex flex-col items-center px-4 py-6 gap-5">
+      <GameTopBar
+        className="-mx-4 -mt-6 w-[calc(100%+2rem)]"
+        title="Wordezy Search"
+        logo={<WordmarkTiles />}
+        note={leaderboardJump.note}
+        left={[
+          { label: "Awards", icon: <Award />, value: `${save.unlockedAchievements.length}/${ACHIEVEMENTS.length}`, onClick: () => setShowAchievements(true), hideOnPhone: true },
+        ]}
+        right={[
+          ...(!locked ? [{ label: "Time", icon: <TimerIcon />, value: formatTime(timerMs) }] : []),
+          { label: "Streak", icon: <Flame />, value: save.streak > 0 ? save.streak : undefined, active: save.streak > 0 },
+          { label: "Leaderboard", icon: <LeaderboardIcon />, onClick: leaderboardJump.jump },
+        ]}
+      />
 
       {showConfetti && <Confetti durationMs={1800} />}
       {newlyUnlocked && newlyUnlocked.length > 0 && (

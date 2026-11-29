@@ -50,7 +50,7 @@ export const Leaderboard: React.FC<{
   if (failed) return null; // no backend reachable — leaderboard quietly stays hidden
 
   return (
-    <div className="w-full max-w-sm bg-surface border border-rule rounded-xl p-4 mt-2">
+    <div id="leaderboard" className="scroll-mt-24 w-full max-w-sm bg-surface border border-rule rounded-xl p-4 mt-2">
       <div className="flex items-center gap-1 mb-3">
         <button
           type="button"
