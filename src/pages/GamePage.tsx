@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Lock, Sparkles, RefreshCw, Flame, Timer as TimerIcon, WifiOff, Award, Lightbulb, Eye } from "lucide-react";
+import { Flame, Timer as TimerIcon, WifiOff, Award, Lightbulb, Eye } from "lucide-react";
 import { Grid } from "../components/Grid.tsx";
 import { WordList } from "../components/WordList.tsx";
 import { Leaderboard } from "../components/Leaderboard.tsx";
@@ -8,23 +8,16 @@ import { AuthModal } from "../components/AuthModal.tsx";
 import { Confetti } from "../components/Confetti.tsx";
 import { AchievementToastStack } from "../components/AchievementToast.tsx";
 import { AchievementsModal } from "../components/AchievementsModal.tsx";
-import { getDailyPuzzle, getRandomPuzzle, todayUtc } from "../lib/puzzleOfTheDay.ts";
+import { getDailyPuzzle, todayUtc } from "../lib/puzzleOfTheDay.ts";
 import { localSave } from "../lib/localSave.ts";
 import { submitScore } from "../lib/leaderboard.ts";
 import { supabase, ensureSession } from "../lib/supabase.ts";
 import { useTimer, formatTime } from "../hooks/useTimer.ts";
 import { ACHIEVEMENTS, diffNewlyUnlocked, type Achievement } from "../data/achievements.ts";
 import { THEMES } from "../data/wordbank.ts";
-import type { Cell, Difficulty } from "../lib/wordsearch.ts";
-import { DIFFICULTIES } from "../lib/wordsearch.ts";
+import type { Cell } from "../lib/wordsearch.ts";
 
-type Mode = "daily" | "unlimited";
 type Phase = "auth_checking" | "choice" | "ready" | "auth_blocked";
-
-/** Matches the Washington Post / Arkadium word search's own labels — our
- *  internal "classic" id (reused from Classic Unlimited) reads as "Normal"
- *  here. */
-const DIFFICULTY_LABELS: Record<Difficulty, string> = { easy: "Easy", classic: "Normal", hard: "Hard" };
 
 // Free, limited-use hints — no ad network wired up (Arkadium's "Reveal Word"
 // unlocks via a rewarded ad; we don't have one yet), so both are just capped
@@ -58,15 +51,9 @@ export const GamePage: React.FC = () => {
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [displayName, setDisplayName] = useState("Player");
 
-  const [mode, setMode] = useState<Mode>("daily");
   const [save, setSave] = useState(() => localSave.get());
   const [daily] = useState(() => getDailyPuzzle());
-  const [unlimitedDifficulty, setUnlimitedDifficulty] = useState<Difficulty>(
-    () => localSave.get().lastUnlimitedDifficulty
-  );
-  const [unlimited, setUnlimited] = useState(() => getRandomPuzzle(undefined, unlimitedDifficulty));
   const [foundDaily, setFoundDaily] = useState<Set<string>>(new Set());
-  const [foundUnlimited, setFoundUnlimited] = useState<Set<string>>(new Set());
   const [leaderboardKey, setLeaderboardKey] = useState(0);
   const [scoreStatus, setScoreStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [showAchievements, setShowAchievements] = useState(false);
@@ -80,7 +67,7 @@ export const GamePage: React.FC = () => {
   // A new daily puzzle resets its own progress and hint allowances — each
   // puzzle gets its own 3 letter reveals + 1 word reveal, not a running
   // total. (There's only ever one daily puzzle per date, so this really
-  // only fires once per day; it's here for symmetry with Unlimited below.)
+  // only fires once per day.)
   useEffect(() => {
     setFoundDaily(new Set());
     setHintLettersUsed(0);
@@ -88,21 +75,11 @@ export const GamePage: React.FC = () => {
     setRevealedCell(null);
   }, [daily.date]);
 
-  // Dealing a fresh Classic Unlimited grid (new puzzle, or new difficulty)
-  // resets that mode's own progress and hint allowances independently of
-  // Daily's, so switching tabs never spuriously burns a hint.
-  useEffect(() => {
-    setFoundUnlimited(new Set());
-    setHintLettersUsed(0);
-    setHintWordsUsed(0);
-    setRevealedCell(null);
-  }, [unlimited.date]);
-
-  const active = mode === "daily" ? daily : unlimited;
-  const found = mode === "daily" ? foundDaily : foundUnlimited;
-  const setFound = mode === "daily" ? setFoundDaily : setFoundUnlimited;
+  const active = daily;
+  const found = foundDaily;
+  const setFound = setFoundDaily;
   const isComplete = found.size === active.puzzle.words.length && active.puzzle.words.length > 0;
-  const timerMs = useTimer(`${mode}:${active.date}:${active.difficulty}`, !isComplete && phase === "ready");
+  const timerMs = useTimer(`daily:${active.date}:${active.difficulty}`, !isComplete && phase === "ready");
 
   const bootAuth = useCallback(async () => {
     setPhase("auth_checking");
@@ -153,7 +130,7 @@ export const GamePage: React.FC = () => {
     const next = new Set(found);
     next.add(word);
     setFound(next);
-    if (mode === "daily" && next.size === daily.puzzle.words.length) {
+    if (next.size === daily.puzzle.words.length) {
       const prevUnlocked = save.unlockedAchievements;
       const updated = localSave.recordDailyWin(todayUtc(), daily.themeId, timerMs);
       setSave(updated);
@@ -181,13 +158,6 @@ export const GamePage: React.FC = () => {
     }
   };
 
-  const handleSelectUnlimitedDifficulty = (difficulty: Difficulty) => {
-    if (difficulty === unlimitedDifficulty) return;
-    setUnlimitedDifficulty(difficulty);
-    setSave(localSave.setLastUnlimitedDifficulty(difficulty));
-    setUnlimited(getRandomPuzzle(undefined, difficulty));
-  };
-
   /** Flashes the first letter of an unfound word — doesn't mark anything
    *  found, just points at where to look. */
   const handleRevealLetter = () => {
@@ -207,18 +177,6 @@ export const GamePage: React.FC = () => {
     setHintWordsUsed((n) => n + 1);
     handleWordFound(target.word);
   };
-
-  const newUnlimitedPuzzle = () => {
-    setUnlimited(getRandomPuzzle(undefined, unlimitedDifficulty));
-  };
-
-  const handleUnlock = () => {
-    // Stub — no payment processor wired up yet. Replace with a real
-    // server-verified purchase flow before this ever ships.
-    alert("Payments aren't set up yet — Classic Unlimited will unlock for $2 once that's wired in.");
-  };
-
-  const locked = mode === "unlimited" && !save.unlockedUnlimited;
 
   if (phase === "auth_checking") {
     return (
@@ -263,7 +221,7 @@ export const GamePage: React.FC = () => {
           { label: "Awards", icon: <Award />, value: `${save.unlockedAchievements.length}/${ACHIEVEMENTS.length}`, onClick: () => setShowAchievements(true), hideOnPhone: true },
         ]}
         right={[
-          ...(!locked ? [{ label: "Time", icon: <TimerIcon />, value: formatTime(timerMs) }] : []),
+          { label: "Time", icon: <TimerIcon />, value: formatTime(timerMs) },
           { label: "Streak", icon: <Flame />, value: save.streak > 0 ? save.streak : undefined, active: save.streak > 0 },
           { label: "Leaderboard", icon: <LeaderboardIcon />, onClick: leaderboardJump.jump },
         ]}
@@ -275,124 +233,52 @@ export const GamePage: React.FC = () => {
       )}
       {showAchievements && <AchievementsModal save={save} onClose={() => setShowAchievements(false)} />}
 
-      <div className="flex items-center gap-1 p-1 bg-surface border border-rule rounded-lg">
-        <button
-          type="button"
-          onClick={() => setMode("daily")}
-          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-            mode === "daily" ? "bg-correct text-white" : "text-muted hover:text-white"
-          }`}
-        >
-          Daily
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("unlimited")}
-          className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-            mode === "unlimited" ? "bg-correct text-white" : "text-muted hover:text-white"
-          }`}
-        >
-          {!save.unlockedUnlimited && <Lock className="w-3.5 h-3.5" />}
-          Classic Unlimited
-        </button>
+      <div className="text-center">
+        <p className="text-xs font-mono text-muted uppercase tracking-wide">{active.themeLabel}</p>
+        {isComplete && (
+          <p className="text-correct text-sm font-medium mt-1">
+            Solved in {formatTime(timerMs)}
+            {isAnonymous ? " — sign in to join the leaderboard" : ""}
+            {scoreStatus === "failed" ? " — saved locally, leaderboard unreachable" : ""}
+          </p>
+        )}
       </div>
 
-      {mode === "unlimited" && !locked && (
-        <div className="flex items-center gap-1 p-1 bg-surface border border-rule rounded-lg">
-          {DIFFICULTIES.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => handleSelectUnlimitedDifficulty(d)}
-              className={`px-3.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                unlimitedDifficulty === d ? "bg-present text-ink" : "text-muted hover:text-white"
-              }`}
-            >
-              {DIFFICULTY_LABELS[d]}
-            </button>
-          ))}
-        </div>
+      {/* Shown right after a daily win, not while the puzzle is still in
+          progress — the board is the post-game moment, not scenery. */}
+      {isComplete && (
+        <Leaderboard date={daily.date} difficulty={daily.difficulty} currentPlayerId={userId} refreshKey={leaderboardKey} />
       )}
 
-      {locked ? (
-        <div className="w-full max-w-sm bg-surface border border-rule rounded-xl p-6 text-center space-y-4 mt-6">
-          <div className="w-12 h-12 rounded-full bg-present-soft border border-present-dim/50 flex items-center justify-center text-present mx-auto">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <div>
-            <h2 className="font-display font-semibold text-lg">Classic Unlimited</h2>
-            <p className="text-sm text-muted mt-1.5">
-              Unlock endless puzzles across every theme — no daily limit, play as many as you want, whenever you want.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleUnlock}
-            className="w-full py-2.5 px-4 rounded-md bg-correct hover:bg-correct-dim text-white font-medium text-sm transition-colors"
-          >
-            Unlock for $2
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="text-center">
-            <p className="text-xs font-mono text-muted uppercase tracking-wide">{active.themeLabel}</p>
-            {isComplete && (
-              <p className="text-correct text-sm font-medium mt-1">
-                Solved in {formatTime(timerMs)}
-                {mode === "daily" && isAnonymous ? " — sign in to join the leaderboard" : ""}
-                {mode === "daily" && scoreStatus === "failed" ? " — saved locally, leaderboard unreachable" : ""}
-              </p>
-            )}
-          </div>
-
-          {/* Shown right after a daily win, not while the puzzle is still in
-              progress — the board is the post-game moment, not scenery. */}
-          {mode === "daily" && isComplete && (
-            <Leaderboard date={daily.date} difficulty={daily.difficulty} currentPlayerId={userId} refreshKey={leaderboardKey} />
-          )}
-
-          <div className="w-full max-w-3xl flex flex-col sm:flex-row items-start justify-center gap-5">
-            <Grid puzzle={active.puzzle} foundWords={found} onWordFound={handleWordFound} revealedCell={revealedCell} />
-            <div className="w-full sm:w-44 shrink-0 space-y-3">
-              <WordList words={active.puzzle.words} found={found} />
-              {!isComplete && (
-                <div className="flex flex-col gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleRevealLetter}
-                    disabled={hintLettersUsed >= HINT_LETTER_LIMIT}
-                    className="flex items-center gap-1.5 text-xs text-muted hover:text-paper disabled:opacity-40 disabled:hover:text-muted transition-colors"
-                  >
-                    <Lightbulb className="w-3.5 h-3.5" />
-                    Reveal letter ({HINT_LETTER_LIMIT - hintLettersUsed} left)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRevealWord}
-                    disabled={hintWordsUsed >= HINT_WORD_LIMIT}
-                    className="flex items-center gap-1.5 text-xs text-muted hover:text-paper disabled:opacity-40 disabled:hover:text-muted transition-colors"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    Reveal word ({HINT_WORD_LIMIT - hintWordsUsed} left)
-                  </button>
-                </div>
-              )}
+      <div className="w-full max-w-3xl flex flex-col sm:flex-row items-start justify-center gap-5">
+        <Grid puzzle={active.puzzle} foundWords={found} onWordFound={handleWordFound} revealedCell={revealedCell} />
+        <div className="w-full sm:w-44 shrink-0 space-y-3">
+          <WordList words={active.puzzle.words} found={found} />
+          {!isComplete && (
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={handleRevealLetter}
+                disabled={hintLettersUsed >= HINT_LETTER_LIMIT}
+                className="flex items-center gap-1.5 text-xs text-muted hover:text-paper disabled:opacity-40 disabled:hover:text-muted transition-colors"
+              >
+                <Lightbulb className="w-3.5 h-3.5" />
+                Reveal letter ({HINT_LETTER_LIMIT - hintLettersUsed} left)
+              </button>
+              <button
+                type="button"
+                onClick={handleRevealWord}
+                disabled={hintWordsUsed >= HINT_WORD_LIMIT}
+                className="flex items-center gap-1.5 text-xs text-muted hover:text-paper disabled:opacity-40 disabled:hover:text-muted transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                Reveal word ({HINT_WORD_LIMIT - hintWordsUsed} left)
+              </button>
             </div>
-          </div>
-
-          {mode === "unlimited" && (
-            <button
-              type="button"
-              onClick={newUnlimitedPuzzle}
-              className="flex items-center gap-1.5 text-sm text-muted hover:text-paper transition-colors"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              New puzzle
-            </button>
           )}
-        </>
-      )}
+        </div>
+      </div>
+
 
       {/* bgameworld.com/account.js draws a "more games" showcase here */}
       <div className="w-full max-w-xl mt-auto pt-6">

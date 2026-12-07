@@ -1,20 +1,15 @@
-// Local save for what's inherently per-device: the win streak, Classic
-// Unlimited unlock flag, and the stats achievements are computed from.
+// Local save for what's inherently per-device: the win streak and the
+// stats achievements are computed from.
 // Identity and leaderboard standing live in Supabase (lib/supabase.ts
 // ensureSession + lib/leaderboard.ts) — the cached displayName here is just
 // so the header can render before the profile fetch resolves, never the
 // source of truth.
-import type { Difficulty } from "./wordsearch.ts";
-
 const KEY = "wordezySearch.save.v1";
 
 export interface SaveData {
   lastSolvedDate: string | null;
   streak: number;
-  unlockedUnlimited: boolean;
   displayName: string | null;
-  /** Remembers the player's last-picked Classic Unlimited difficulty. */
-  lastUnlimitedDifficulty: Difficulty;
   /** Stats achievements.ts reads — see data/achievements.ts. */
   totalDailyWins: number;
   bestDailyTimeMs: number | null;
@@ -27,9 +22,7 @@ export interface SaveData {
 const DEFAULTS: SaveData = {
   lastSolvedDate: null,
   streak: 0,
-  unlockedUnlimited: false,
   displayName: null,
-  lastUnlimitedDifficulty: "hard",
   totalDailyWins: 0,
   bestDailyTimeMs: null,
   maxStreak: 0,
@@ -41,7 +34,7 @@ function read(): SaveData {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...DEFAULTS };
-    const parsed = JSON.parse(raw);
+    const { unlockedUnlimited: _u, lastUnlimitedDifficulty: _d, ...parsed } = JSON.parse(raw); // from the removed Classic Unlimited
     return { ...DEFAULTS, ...parsed };
   } catch {
     return { ...DEFAULTS };
@@ -77,27 +70,9 @@ export const localSave = {
     return data;
   },
 
-  /** Remembers the player's last-picked Classic Unlimited difficulty. */
-  setLastUnlimitedDifficulty(difficulty: Difficulty): SaveData {
-    const data = read();
-    data.lastUnlimitedDifficulty = difficulty;
-    write(data);
-    return data;
-  },
-
   setUnlockedAchievements(ids: string[]): SaveData {
     const data = read();
     data.unlockedAchievements = ids;
-    write(data);
-    return data;
-  },
-
-  /** Placeholder until a real payment processor is wired up — never call
-   *  this from anywhere except a confirmed, server-verified purchase once
-   *  that exists. */
-  setUnlocked(value: boolean): SaveData {
-    const data = read();
-    data.unlockedUnlimited = value;
     write(data);
     return data;
   },

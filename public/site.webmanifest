@@ -1,7 +1,7 @@
 {
   "name": "Wordezy Search — Daily Word Search Puzzle",
   "short_name": "Word Search",
-  "description": "Find every hidden word in today's grid. One new puzzle every day, shared by every player — plus a Classic Unlimited mode for endless play.",
+  "description": "Find every hidden word in today's grid. One new themed puzzle every day, shared by every player: race the clock and climb the leaderboard.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
