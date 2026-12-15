@@ -9,7 +9,7 @@
   "name": "wordezy-search",
   "main": "worker.js",
   // "yes" sends wordezysearch.bgameworld.com to bgameworld.com/play/wordezy-search/ (see worker.js)
-  "vars": { "MOVED": "no" },
+  "vars": { "MOVED": "yes" },
   "compatibility_date": "2026-01-01",
   "assets": {
     "binding": "ASSETS",
