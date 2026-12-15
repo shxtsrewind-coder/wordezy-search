@@ -1,6 +1,36 @@
 <!doctype html>
 <html lang="en" class="dark">
   <head>
+    <script>
+      // Moved from wordezysearch.bgameworld.com: once per browser, copy over what this game saved
+      // there (see __bgw-handover.html), then reload so the game picks it up.
+      (function () {
+        var OLD = "https:/" + "/wordezysearch.bgameworld.com", // kept apart so link updates leave it alone
+            FLAG = "bgw-moved:wordezy-search", TRIES = FLAG + ":tries";
+        if (location.hostname !== "bgameworld.com") return;
+        try { if (localStorage.getItem(FLAG)) return; var n = +(localStorage.getItem(TRIES) || 0); if (n >= 3) return; localStorage.setItem(TRIES, n + 1); } catch (e) { return; }
+        var frame = document.createElement("iframe"), done = false;
+        function finish(changed) {
+          if (done) return; done = true;
+          removeEventListener("message", onMessage); frame.remove();
+          if (changed === undefined) return; // no answer: try again next visit
+          try { localStorage.setItem(FLAG, "1"); localStorage.removeItem(TRIES); } catch (e) {}
+          if (changed) location.reload();
+        }
+        function onMessage(e) {
+          if (e.origin !== OLD || !e.data || e.data.bgwHandover !== 1) return;
+          var items = e.data.items || {}, changed = false;
+          for (var k in items) try { if (localStorage.getItem(k) !== items[k]) { localStorage.setItem(k, items[k]); changed = true; } } catch (x) {}
+          finish(changed);
+        }
+        addEventListener("message", onMessage);
+        frame.hidden = true; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
+        frame.src = OLD + "/__bgw-handover.html";
+        document.documentElement.appendChild(frame);
+        setTimeout(function () { finish(); }, 8000);
+      })();
+    </script>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 
@@ -11,7 +41,7 @@
       content="Find every hidden word in today's grid. One new themed puzzle every day, shared by every player: race the clock and climb the leaderboard."
     />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://wordezysearch.bgameworld.com/" />
+    <link rel="canonical" href="https://bgameworld.com/play/wordezy-search/" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="author" content="bgameworld.com" />
 
@@ -23,8 +53,8 @@
       content="Find every hidden word in today's grid. One new themed puzzle every day, shared by every player."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://wordezysearch.bgameworld.com/" />
-    <meta property="og:image" content="https://wordezysearch.bgameworld.com/og-image.jpg" />
+    <meta property="og:url" content="https://bgameworld.com/play/wordezy-search/" />
+    <meta property="og:image" content="https://bgameworld.com/play/wordezy-search/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -38,7 +68,7 @@
       name="twitter:description"
       content="Find every hidden word in today's grid. One new themed puzzle every day, shared by every player."
     />
-    <meta name="twitter:image" content="https://wordezysearch.bgameworld.com/og-image.jpg" />
+    <meta name="twitter:image" content="https://bgameworld.com/play/wordezy-search/og-image.jpg" />
     <meta name="twitter:image:alt" content="Wordezy Search — SEARCH in jade and gold tiles, circled in a letter grid" />
 
     <!-- Icons & home-screen install -->
@@ -58,8 +88,8 @@
         "@context": "https://schema.org",
         "@type": "VideoGame",
         "name": "Wordezy Search",
-        "url": "https://wordezysearch.bgameworld.com/",
-        "image": "https://wordezysearch.bgameworld.com/og-image.jpg",
+        "url": "https://bgameworld.com/play/wordezy-search/",
+        "image": "https://bgameworld.com/play/wordezy-search/og-image.jpg",
         "description": "Find every hidden word in today's grid. One new themed puzzle every day, shared by every player: race the clock and climb the leaderboard.",
         "genre": ["Puzzle", "Word Game", "Word Search"],
         "gamePlatform": "Web browser",
@@ -101,7 +131,7 @@
         Every day there's a new themed grid with 24 hidden words to find, the same puzzle for every player. Drag across
         the letters to circle each word, race the clock, and see how your time compares on the daily leaderboard. Wordezy Search needs JavaScript to play.
       </p>
-      <p>More free games: <a href="https://wordezy.bgameworld.com/">Wordezy</a>, <a href="https://whenandwhere.bgameworld.com/">When &amp; Where</a>, <a href="https://bgameworld.com/">bgameworld.com</a>.</p>
+      <p>More free games: <a href="https://bgameworld.com/play/wordezy/">Wordezy</a>, <a href="https://bgameworld.com/play/when-and-where/">When &amp; Where</a>, <a href="https://bgameworld.com/">bgameworld.com</a>.</p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

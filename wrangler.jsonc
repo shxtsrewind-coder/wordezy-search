@@ -7,8 +7,13 @@
   // Build step (run by Cloudflare before deploy): `npm run build` → dist/
   // Deploy step: `npx wrangler deploy`
   "name": "wordezy-search",
+  "main": "worker.js",
+  // "yes" sends wordezysearch.bgameworld.com to bgameworld.com/play/wordezy-search/ (see worker.js)
+  "vars": { "MOVED": "no" },
   "compatibility_date": "2026-01-01",
   "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": true,
     "directory": "./dist",
     // No client-side router here (just tab state), but harmless to keep —
     // any path that isn't a real file in dist/ still falls back to

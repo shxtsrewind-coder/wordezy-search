@@ -2,15 +2,30 @@
   "name": "Wordezy Search — Daily Word Search Puzzle",
   "short_name": "Word Search",
   "description": "Find every hidden word in today's grid. One new themed puzzle every day, shared by every player: race the clock and climb the leaderboard.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/play/wordezy-search/",
+  "scope": "/play/wordezy-search/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
-    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/maskable-icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/play/wordezy-search/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/play/wordezy-search/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/play/wordezy-search/maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
